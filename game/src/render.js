@@ -173,20 +173,31 @@ export function createRenderer(canvas) {
   function drawWolf(w, cam, state) {
     const x = w.x - cam.x; const y = w.y - cam.y;
     const run = Math.sin(state.time * 10 + w.howl) * 3;
-    ctx.fillStyle = '#4a4a58';
-    ctx.beginPath(); ctx.ellipse(x, y, 22, 13, 0, 0, Math.PI * 2); ctx.fill();
+    const s = w.alpha ? 1.3 : 1; // alphas are bigger
+    ctx.fillStyle = w.alpha ? '#3a3348' : '#4a4a58';
+    ctx.beginPath(); ctx.ellipse(x, y, 22 * s, 13 * s, 0, 0, Math.PI * 2); ctx.fill();
     const dir = state.player.x >= w.x ? 1 : -1;
-    ctx.beginPath(); ctx.arc(x + dir * 18, y - 8, 10, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(x + dir * 14, y - 16); ctx.lineTo(x + dir * 10, y - 26); ctx.lineTo(x + dir * 20, y - 18); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#ff3b30';
-    ctx.beginPath(); ctx.arc(x + dir * 21, y - 10, 2.5, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#4a4a58'; ctx.lineWidth = 4;
-    for (const [lx, ly] of [[-12, 10], [-4, 12], [6, 12], [14, 10]]) {
-      ctx.beginPath(); ctx.moveTo(x + lx, y + 6); ctx.lineTo(x + lx + run * 0.4, y + 14); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + dir * 18 * s, y - 8 * s, 10 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x + dir * 14 * s, y - 16 * s); ctx.lineTo(x + dir * 10 * s, y - 26 * s); ctx.lineTo(x + dir * 20 * s, y - 18 * s); ctx.closePath(); ctx.fill();
+    if (w.alpha) {
+      // gold crest on the alpha's head
+      ctx.fillStyle = '#ffd76a';
+      ctx.beginPath(); ctx.moveTo(x + dir * 12 * s, y - 20 * s); ctx.lineTo(x + dir * 18 * s, y - 30 * s); ctx.lineTo(x + dir * 24 * s, y - 20 * s); ctx.closePath(); ctx.fill();
     }
-    // health bar
-    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(x - 16, y - 34, 32, 5);
-    ctx.fillStyle = '#ff5a4a'; ctx.fillRect(x - 16, y - 34, 32 * (w.health / 30), 5);
+    ctx.fillStyle = w.alpha ? '#ffd76a' : '#ff3b30';
+    ctx.beginPath(); ctx.arc(x + dir * 21 * s, y - 10 * s, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = w.alpha ? '#3a3348' : '#4a4a58'; ctx.lineWidth = 4;
+    for (const [lx, ly] of [[-12, 10], [-4, 12], [6, 12], [14, 10]]) {
+      ctx.beginPath(); ctx.moveTo(x + lx * s, y + 6 * s); ctx.lineTo(x + lx * s + run * 0.4, y + 14 * s); ctx.stroke();
+    }
+    // health bar (scaled to this wolf's own max health)
+    const maxHp = w.maxHealth ?? 30;
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(x - 16, y - 34 * s, 32, 5);
+    ctx.fillStyle = w.alpha ? '#ffd76a' : '#ff5a4a'; ctx.fillRect(x - 16, y - 34 * s, 32 * (w.health / maxHp), 5);
+    if (w.alpha) {
+      ctx.fillStyle = '#ffd76a'; ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('ALPHA', x, y - 40 * s);
+    }
   }
 
   function drawPlayer(p, cam, state) {
