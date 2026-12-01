@@ -35,6 +35,13 @@ export const WOLF = {
   fireKeepAway: 150, // wolves will not enter this radius of a lit campfire
 };
 
+export const ALPHA = {
+  radius: 19,
+  speed: 132,
+  damage: 16,
+  maxHealth: 60,
+};
+
 export const GATHER = {
   treeWood: 3,
   rockStone: 2,
