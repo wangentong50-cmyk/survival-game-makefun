@@ -359,13 +359,23 @@ export function createRenderer(canvas) {
       ctx.fillStyle = '#fff'; ctx.font = '13px system-ui, sans-serif';
       ctx.fillText(gear.join('  '), VIEW.width - 166, invY + 12);
     }
-    // message line (hidden under the crafting menu)
+    // message line (hidden under the crafting menu); when no message is
+    // showing, the objective line takes the same spot so the player always
+    // knows what to do next.
     if (state.messageTimer > 0 && screen !== SCREEN_CRAFT) {
       ctx.fillStyle = 'rgba(0,0,0,0.65)';
       const w = ctx.measureText(state.message).width + 24;
       ctx.fillRect((VIEW.width - w) / 2, 96, w, 28);
       ctx.fillStyle = '#ffe9a8'; ctx.font = 'bold 14px system-ui, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(state.message, VIEW.width / 2, 115);
+    } else if (screen === SCREEN_PLAY) {
+      const obj = state.objectiveText ?? '';
+      if (!obj) return;
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      const w = ctx.measureText(obj).width + 24;
+      ctx.fillRect((VIEW.width - w) / 2, 96, w, 28);
+      ctx.fillStyle = '#cfe8ff'; ctx.font = 'bold 14px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`▸ ${obj}`, VIEW.width / 2, 115);
     }
     // floaters
     ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center';
