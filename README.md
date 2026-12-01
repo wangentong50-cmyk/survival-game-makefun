@@ -18,9 +18,10 @@ No build step, no network requests: `game/` is plain static files, and `game/ind
 ## How to play
 
 - **WASD / arrows** — move. **Space** (hold) — gather the nearest tree, rock, bush or grass. **Click** — swing at a wolf.
-- **E** — eat a berry (+30 hunger). **C** — crafting menu, **1–7** to craft. **Z** — sleep through the night (needs a shelter). **P** — pause. **R** — restart after winning or losing.
+- **E** — eat a berry (+30 hunger), or cook wolf meat at a lit campfire (+45 hunger). **C** — crafting menu, **1–7** to craft. **Z** — sleep through the night (needs a shelter). **P** — pause. **R** — restart after winning or losing.
 - **Health** drains when wolves hit you or when you starve; **hunger** drains all the time, faster at night. Standing near a lit campfire heals you, and wolves will not cross its light.
 - **Weather** changes every dawn: clear, rain (wolves slow down) or fog (hard to see far). **Wolves** hunt in packs — the first wolf charges while the rest circle to your flanks — and from night 3 an **alpha wolf** (bigger, 60 HP, harder hits) leads the hunt. Beating an alpha earns 2 fiber.
+- **Hunt and cook**: every wolf you beat drops raw meat (alphas drop 2). Stand by your campfire and press **E** to cook it into a hot meal (+45 hunger) — hunting feeds you, so the nights pay for the days.
 - **The forest regrows**: every dawn each depleted tree, rock, bush and grass tuft grows back one unit, so the late game never runs dry.
 - **Win:** build a campfire, light the Signal Fire, and hold out until dawn — rescue comes at first light. Surviving all 5 days also wins. **Lose:** health reaches zero.
 
@@ -43,7 +44,7 @@ The HUD always shows your next objective (▸ line under the day dial), and the 
 - `game/src/world.js` — the whole simulation: day/night clock, gathering, crafting, wolves, hunger and health, win/lose.
 - `game/src/render.js` — all art drawn in code on canvas: forest, firelight, wolves, HUD, day dial, crafting menu.
 - `game/src/input.js`, `game/src/audio.js` — keyboard/mouse input and procedural WebAudio sounds (no assets).
-- `game/src/shots.js` — deterministic screenshot scenes (`?shot=day|night|craft|win|dusk|alpha`) that play the real rules forward with an autopilot.
+- `game/src/shots.js` — deterministic screenshot scenes (`?shot=day|night|craft|win|dusk|alpha|cook`) that play the real rules forward with an autopilot.
 - `main.ts` — the entry program: copies `game/` and `screenshots/` to `/output` and writes the dossier with the vendored make.fun library.
 
 ---
