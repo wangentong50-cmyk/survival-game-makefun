@@ -403,9 +403,25 @@ export function createWorld(random) {
     return state.phaseTime / len;
   }
 
+  // What should the player do next? One line, always actionable.
+  function objective() {
+    const p = state.player;
+    const camp = state.fires.some((f) => f.kind === 'camp');
+    const signal = state.fires.some((f) => f.kind === 'signal');
+    if (signal) return '★ Signal fire lit — survive until dawn!';
+    if (!camp) {
+      if (p.inv.wood >= 5 && p.inv.stone >= 3) return 'Press C — craft your Campfire (2)';
+      return `Next: Campfire — wood ${Math.min(p.inv.wood, 5)}/5 · stone ${Math.min(p.inv.stone, 3)}/3`;
+    }
+    if (!p.hasSpear && p.inv.wood >= 3 && p.inv.stone >= 2) return 'Press C — craft a Spear (3) to fight wolves';
+    if (p.inv.wood >= 10 && p.inv.stone >= 5 && p.inv.fiber >= 3) return 'Press C — light the Signal Fire (5) to be rescued!';
+    if (state.phase === 'night') return `Night ${state.day} — stay near the fire, survive until dawn`;
+    return `Day ${state.day}/5 — Signal Fire needs wood ${p.inv.wood}/10 · stone ${p.inv.stone}/5 · fiber ${p.inv.fiber}/3`;
+  }
+
   reset();
   return {
     state, reset, step, craft, eat, sleepThroughNight, canAfford,
-    nearestNode, nearestWolf, timeOfDay, say,
+    nearestNode, nearestWolf, timeOfDay, say, objective,
   };
 }
