@@ -125,6 +125,17 @@ export function createRenderer(canvas) {
     }
   }
 
+  function drawTrap(t, cam) {
+    const x = t.x - cam.x; const y = t.y - cam.y;
+    ctx.strokeStyle = '#c8a86a';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(x, y, 16, 9, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - 10, y - 6); ctx.lineTo(x + 10, y + 6);
+    ctx.moveTo(x + 10, y - 6); ctx.lineTo(x - 10, y + 6);
+    ctx.stroke();
+  }
+
   function drawFire(f, cam, state) {
     const x = f.x - cam.x; const y = f.y - cam.y;
     const flick = Math.sin(state.time * 9 + f.x) * 3 + Math.sin(state.time * 23) * 2;
@@ -301,6 +312,7 @@ export function createRenderer(canvas) {
     if (p.hasTorch) gear.push('🔥 Torch');
     if (p.hasSpear) gear.push('🗡 Spear');
     if (p.hasShelter) gear.push('⛺ Shelter');
+    if (state.traps.length) gear.push(`🪤 Snares ${state.traps.length}`);
     if (gear.length) {
       ctx.fillStyle = 'rgba(0,0,0,0.55)';
       ctx.fillRect(VIEW.width - 176, invY - 8, 160, 30);
@@ -329,26 +341,27 @@ export function createRenderer(canvas) {
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);
     ctx.fillStyle = '#1d2b1d';
-    ctx.fillRect(340, 110, 600, 470);
+    ctx.fillRect(340, 110, 600, 500);
     ctx.strokeStyle = '#8fd07a'; ctx.lineWidth = 2;
-    ctx.strokeRect(340, 110, 600, 470);
+    ctx.strokeRect(340, 110, 600, 500);
     ctx.fillStyle = '#ffe9a8'; ctx.font = 'bold 24px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('Crafting — press 1-5, C to close', 640, 150);
+    ctx.fillText('Crafting — press 1-7, C to close', 640, 150);
     let y = 200;
-    const keys = ['1', '2', '3', '4', '5'];
+    const keys = ['1', '2', '3', '4', '5', '6', '7'];
     Object.entries(RECIPES).forEach(([id, r], i) => {
       const afford = Object.entries(r.cost).every(([k, v]) => state.player.inv[k] >= v);
       const owned = (id === 'torch' && state.player.hasTorch) || (id === 'spear' && state.player.hasSpear)
-        || (id === 'shelter' && state.player.hasShelter) || (id === 'signal' && state.fires.some((f) => f.kind === 'signal'));
+        || (id === 'shelter' && state.player.hasShelter) || (id === 'signal' && state.fires.some((f) => f.kind === 'signal'))
+        || (id === 'trap' && state.traps.length >= 3);
       ctx.fillStyle = afford && !owned ? '#e8f5d8' : '#8a9a8a';
       ctx.font = 'bold 18px system-ui, sans-serif'; ctx.textAlign = 'left';
       ctx.fillText(`${keys[i]}  ${r.name}   —   ${Object.entries(r.cost).map(([k, v]) => `${v} ${k}`).join(' + ')}${owned ? '   ✓ owned' : ''}`, 380, y);
       ctx.fillStyle = '#c8d8c8'; ctx.font = '15px system-ui, sans-serif';
       ctx.fillText(r.desc, 380, y + 24);
-      y += 64;
+      y += 58;
     });
     ctx.fillStyle = '#ffe9a8'; ctx.font = '14px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('Your pack: ' + ['wood', 'stone', 'berry', 'fiber'].map((k) => `${k} ${state.player.inv[k]}`).join(' · '), 640, 540);
+    ctx.fillText('Your pack: ' + ['wood', 'stone', 'berry', 'fiber'].map((k) => `${k} ${state.player.inv[k]}`).join(' · '), 640, 592);
   }
 
   function overlay(title, lines, accent) {
@@ -394,6 +407,7 @@ export function createRenderer(canvas) {
     }
     drawGround(cam, state);
     for (const f of state.fires) drawFire(f, cam, state);
+    for (const t of state.traps) drawTrap(t, cam);
     for (const n of state.nodes) drawNode(n, cam, state);
     for (const w of state.wolves) drawWolf(w, cam, state);
     // particles
