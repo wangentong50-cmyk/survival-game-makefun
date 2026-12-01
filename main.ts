@@ -1,14 +1,13 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
-//
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
+// Emberwood — a 2D top-down survival game, Node 22, standard library only.
+// The game lives in game/: plain static files a desktop browser loads offline
+// (game/index.html plus its ES modules, no library, no network request).
+// This file hands the game in: it copies game/ and screenshots/ from beside
+// this file into /output and writes /output/dossier.json, the summary the
+// judge reads, using the vendored make.fun library.
+// How to play: gather wood, stone, berries and fibre, craft a torch,
+// a campfire, a spear, a shelter and a signal fire, then light the signal
+// fire and live until dawn — or survive all five days.
+// Run it locally with `node serve.ts` and open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
@@ -21,6 +20,12 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Emberwood's own guard: fail fast with a plain message when the game page is missing.
+if (!existsSync(join(here, 'game', 'index.html'))) {
+  console.error('Emberwood: game/index.html is missing, nothing to hand in.');
+  process.exit(1);
+}
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
