@@ -10,8 +10,8 @@ export const SCREEN_PAUSED = 'paused';
 export const SCREEN_WIN = 'win';
 export const SCREEN_OVER = 'over';
 
-const ITEM_COLOR = { wood: '#c98f4e', stone: '#b8b8c8', berry: '#e87ab8', fiber: '#d8e88a' };
-const ITEM_LABEL = { wood: 'Wood', stone: 'Stone', berry: 'Berry', fiber: 'Fiber' };
+const ITEM_COLOR = { wood: '#c98f4e', stone: '#b8b8c8', berry: '#e87ab8', fiber: '#d8e88a', meat: '#b0703a' };
+const ITEM_LABEL = { wood: 'Wood', stone: 'Stone', berry: 'Berry', fiber: 'Fiber', meat: 'Meat' };
 
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
@@ -347,9 +347,9 @@ export function createRenderer(canvas) {
     // bottom: inventory
     const invY = VIEW.height - 66;
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.fillRect(16, invY - 8, 460, 58);
+    ctx.fillRect(16, invY - 8, 580, 58);
     let ix = 28;
-    for (const key of ['wood', 'stone', 'berry', 'fiber']) {
+    for (const key of ['wood', 'stone', 'berry', 'fiber', 'meat']) {
       ctx.fillStyle = ITEM_COLOR[key];
       ctx.beginPath(); ctx.arc(ix, invY + 12, 10, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.font = 'bold 14px system-ui, sans-serif'; ctx.textAlign = 'left';
@@ -357,7 +357,7 @@ export function createRenderer(canvas) {
       ix += 112;
     }
     ctx.fillStyle = '#ffe9a8'; ctx.font = '12px system-ui, sans-serif';
-    ctx.fillText('E eat berry · C craft · Z sleep (shelter, at night) · Space gather · Click attack', 16, invY + 42);
+    ctx.fillText('E eat berry / cook meat at fire · C craft · Z sleep (shelter, at night) · Space gather · Click attack', 16, invY + 42);
     // gear
     const gear = [];
     if (p.hasTorch) gear.push('🔥 Torch');
@@ -422,7 +422,7 @@ export function createRenderer(canvas) {
       y += 58;
     });
     ctx.fillStyle = '#ffe9a8'; ctx.font = '14px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('Your pack: ' + ['wood', 'stone', 'berry', 'fiber'].map((k) => `${k} ${state.player.inv[k]}`).join(' · '), 640, 592);
+    ctx.fillText('Your pack: ' + ['wood', 'stone', 'berry', 'fiber', 'meat'].map((k) => `${k} ${state.player.inv[k]}`).join(' · '), 640, 592);
   }
 
   function overlay(title, lines, accent) {
@@ -469,7 +469,7 @@ export function createRenderer(canvas) {
       ctx.fillText('WASD / arrows move · Space gather · Click attack · E eat · C craft · Z sleep', VIEW.width / 2, 330);
       ctx.fillText('Survive 5 days, then light the Signal Fire and be rescued.', VIEW.width / 2, 360);
       ctx.fillStyle = '#ffb35c'; ctx.font = '16px system-ui, sans-serif';
-      ctx.fillText('Wolves hunt in packs · weather changes daily · an alpha leads from night 3', VIEW.width / 2, 394);
+      ctx.fillText('Wolves hunt in packs · weather changes daily · an alpha leads from night 3 · cook wolf meat at the fire', VIEW.width / 2, 394);
       ctx.fillStyle = '#8fd07a'; ctx.font = 'bold 22px system-ui, sans-serif';
       ctx.fillText('Press ENTER or click to begin', VIEW.width / 2, 430);
       if (best > 0) {
