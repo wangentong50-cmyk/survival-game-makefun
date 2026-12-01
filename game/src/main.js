@@ -110,7 +110,8 @@ function runGame() {
       if (input.consume(ACTION_CRAFT)) screen = SCREEN_PLAY;
     } else {
       if (input.consume(ACTION_CRAFT)) screen = SCREEN_CRAFT;
-      if (input.consume(ACTION_EAT) && world.eat()) audio.eat();
+      // E by the campfire cooks wolf meat (+45 food); anywhere else it eats a berry.
+      if (input.consume(ACTION_EAT)) { if (world.cook()) audio.eat(); else if (world.eat()) audio.eat(); }
       if (input.consume(ACTION_SLEEP) && world.sleepThroughNight()) audio.craft();
     }
     accumulator += dt;
