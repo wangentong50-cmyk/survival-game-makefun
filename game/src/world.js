@@ -232,9 +232,14 @@ export function createWorld(random) {
           say('A rescue boat sees your signal fire!');
           return events | EVENT_WIN;
         }
-        if (state.weather === 'rain') say(`Day ${state.day} dawns — rain. Wolves slow down, but so does the fire's reach.`);
-        else if (state.weather === 'fog') say(`Day ${state.day} dawns — thick fog. Watch the tree line.`);
-        else say(`Day ${state.day} dawns. ${DAY.daysToWin - state.day + 1} day(s) left to survive.`);
+        // Dawn regrowth: every depleted node grows back one unit, so the
+        // forest never runs dry in the late game.
+        let regrew = 0;
+        for (const n of state.nodes) { if (n.amount < n.max) { n.amount += 1; regrew += 1; } }
+        const regrowNote = regrew > 0 ? ' The forest regrows a little.' : '';
+        if (state.weather === 'rain') say(`Day ${state.day} dawns — rain. Wolves slow down, but so does the fire's reach.${regrowNote}`);
+        else if (state.weather === 'fog') say(`Day ${state.day} dawns — thick fog. Watch the tree line.${regrowNote}`);
+        else say(`Day ${state.day} dawns. ${DAY.daysToWin - state.day + 1} day(s) left to survive.${regrowNote}`);
         events |= EVENT_DAY;
         if (state.day > DAY.daysToWin) {
           state.won = true;
