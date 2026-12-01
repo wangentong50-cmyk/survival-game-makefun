@@ -2,7 +2,7 @@
 // Player gathers wood/stone/berries/fiber, crafts at the C menu, survives
 // nights of wolves, and wins by lighting a Signal Fire on day 5 (or any
 // day, once a campfire stands) — rescued at dawn.
-import { DAY, EAT_BERRY_HUNGER, GATHER, PLAYER, RECIPES, WOLF, WORLD } from './config.js';
+import { ALPHA, DAY, EAT_BERRY_HUNGER, GATHER, PLAYER, RECIPES, WOLF, WORLD } from './config.js';
 
 export const EVENT_NONE = 0;
 export const EVENT_GATHER = 1;
@@ -194,12 +194,18 @@ export function createWorld(random) {
     const y = edge === 2 ? 40 : edge === 3 ? WORLD.height - 40 : random.range(80, WORLD.height - 80);
     // Pack roles: the first wolf of the night charges head-on; the rest are
     // flankers that circle to the player's sides so the pack surrounds you.
+    // From night 3, the first wolf is an ALPHA: bigger, tougher, harder hit.
     const idx = state.wolvesSpawnedTonight;
+    const alpha = state.day >= 3 && idx === 0;
     state.wolves.push({
-      x, y, health: WOLF.maxHealth, attackTimer: 0, howl: random.range(0, TAU),
+      x, y, health: alpha ? ALPHA.maxHealth : WOLF.maxHealth, maxHealth: alpha ? ALPHA.maxHealth : WOLF.maxHealth,
+      speed: alpha ? ALPHA.speed : WOLF.speed, damage: alpha ? ALPHA.damage : WOLF.damage,
+      radius: alpha ? ALPHA.radius : WOLF.radius, alpha,
+      attackTimer: 0, howl: random.range(0, TAU),
       packRole: idx === 0 ? 'chaser' : 'flanker',
       flank: idx * 2.1 + random.range(-0.3, 0.3),
     });
+    if (alpha) say('An ALPHA wolf leads the hunt tonight — bigger, faster, meaner!');
   }
 
   function step(dt, input, autopilot) {
@@ -292,8 +298,9 @@ export function createWorld(random) {
         if (wolf.health <= 0) {
           state.wolves = state.wolves.filter((w) => w !== wolf);
           state.kills += 1;
-          p.inv.fiber = Math.min(99, p.inv.fiber + 1);
-          floater(wolf.x, wolf.y - 20, '+1 fiber (pelt)', '#e8d8a8');
+          const pelt = wolf.alpha ? 2 : 1;
+          p.inv.fiber = Math.min(99, p.inv.fiber + pelt);
+          floater(wolf.x, wolf.y - 20, wolf.alpha ? `Alpha down! +${pelt} fiber` : `+${pelt} fiber (pelt)`, '#e8d8a8');
           events |= EVENT_WOLF_DOWN;
         }
       }
@@ -340,7 +347,7 @@ export function createWorld(random) {
       const dd = dist(w.x, w.y, tx, ty);
       if (dd > 1) {
         // Rain muddies the forest floor: wolves run a little slower.
-        const speed = WOLF.speed * (state.weather === 'rain' ? 0.88 : 1);
+        const speed = (w.speed ?? WOLF.speed) * (state.weather === 'rain' ? 0.88 : 1);
         w.x += ((tx - w.x) / dd) * speed * dt;
         w.y += ((ty - w.y) / dd) * speed * dt;
       }
@@ -365,8 +372,9 @@ export function createWorld(random) {
           if (w.health <= 0) {
             state.wolves = state.wolves.filter((x) => x !== w);
             state.kills += 1;
-            p.inv.fiber = Math.min(99, p.inv.fiber + 1);
-            floater(w.x, w.y - 20, '+1 fiber (pelt)', '#e8d8a8');
+            const pelt = w.alpha ? 2 : 1;
+            p.inv.fiber = Math.min(99, p.inv.fiber + pelt);
+            floater(w.x, w.y - 20, w.alpha ? `Alpha down! +${pelt} fiber` : `+${pelt} fiber (pelt)`, '#e8d8a8');
             events |= EVENT_WOLF_DOWN;
           }
           break;
@@ -374,12 +382,13 @@ export function createWorld(random) {
       }
       if (!state.wolves.includes(w)) continue;
       w.attackTimer = Math.max(0, w.attackTimer - dt);
-      if (d < PLAYER.radius + WOLF.radius + 4 && w.attackTimer <= 0) {
+      if (d < PLAYER.radius + (w.radius ?? WOLF.radius) + 4 && w.attackTimer <= 0) {
         w.attackTimer = WOLF.attackCooldown;
-        p.health -= WOLF.damage;
+        const dmg = w.damage ?? WOLF.damage;
+        p.health -= dmg;
         p.hurtFlash = 0.5;
         burst(p.x, p.y, '#ff5a4a', 10);
-        floater(p.x, p.y - 26, `-${WOLF.damage}`, '#ff7a6a');
+        floater(p.x, p.y - 26, `-${dmg}`, '#ff7a6a');
         events |= EVENT_HURT;
         if (p.health <= 0) {
           p.health = 0; state.over = true; state.overReason = 'slain by wolves';
