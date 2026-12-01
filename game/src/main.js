@@ -13,7 +13,7 @@ import { createRenderer, SCREEN_CRAFT, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, 
 import { stageShot } from './shots.js';
 
 const MAX_FRAME = 0.25;
-const RECIPE_IDS = ['torch', 'campfire', 'spear', 'shelter', 'signal'];
+const RECIPE_IDS = ['torch', 'campfire', 'spear', 'shelter', 'signal', 'trap', 'remedy'];
 
 const params = new URLSearchParams(window.location.search);
 const shot = params.get('shot');
