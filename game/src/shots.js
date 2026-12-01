@@ -50,6 +50,9 @@ function autopilot(state) {
 function simulate(world, seconds, pilot) {
   for (let i = 0; i < seconds / SAMPLE; i += 1) {
     const events = world.step(SAMPLE, { x: 0, y: 0, gather: false, attack: false }, pilot ? autopilot : null);
+    // The staged player eats when hungry, like a real player would.
+    const s = world.state;
+    if (s.player.hunger < 50 && s.player.inv.berry > 0) world.eat();
     if (events & (EVENT_OVER | EVENT_WIN)) break;
   }
 }
@@ -58,6 +61,16 @@ function simulate(world, seconds, pilot) {
 export function stageShot(name, world) {
   world.reset();
   const state = world.state;
+  if (name === 'alpha') {
+    simulate(world, 55, true);
+    world.craft('campfire');
+    world.craft('spear');
+    // Fast-forward to night 3, when the alpha leads the hunt.
+    simulate(world, DAY.dayLength - 55 + DAY.nightLength + DAY.dayLength + DAY.nightLength + DAY.dayLength + 20, true);
+    state.message = 'Night 3 — an ALPHA wolf leads the hunt…';
+    state.messageTimer = 99;
+    return { screen: SCREEN_PLAY };
+  }
   if (name === 'dusk') {
     simulate(world, 68, true);
     state.message = 'Dusk — the light goes gold. Get to the fire before dark.';
