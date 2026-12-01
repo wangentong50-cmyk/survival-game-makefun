@@ -39,6 +39,7 @@ function runShot(name) {
   let painted = 0;
   function paint() {
     world.state.timeOfDayFrac = world.timeOfDay();
+    world.state.objectiveText = world.objective();
     renderer.draw(world.state, scene.screen, 0);
     painted += 1;
     if (painted < 2) requestAnimationFrame(paint);
@@ -139,6 +140,7 @@ function runGame() {
       }
     }
     world.state.timeOfDayFrac = world.timeOfDay();
+    world.state.objectiveText = world.objective();
     renderer.draw(world.state, screen, best);
     announce();
     requestAnimationFrame(frame);
