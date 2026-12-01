@@ -58,6 +58,12 @@ function simulate(world, seconds, pilot) {
 export function stageShot(name, world) {
   world.reset();
   const state = world.state;
+  if (name === 'dusk') {
+    simulate(world, 68, true);
+    state.message = 'Dusk — the light goes gold. Get to the fire before dark.';
+    state.messageTimer = 99;
+    return { screen: SCREEN_PLAY };
+  }
   if (name === 'day') {
     simulate(world, 42, true);
     state.message = 'Day 1 — gather wood, stone, berries and fiber!';
