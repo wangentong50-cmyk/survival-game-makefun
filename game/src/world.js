@@ -14,6 +14,7 @@ export const EVENT_NIGHT = 32;
 export const EVENT_WIN = 64;
 export const EVENT_OVER = 128;
 export const EVENT_EAT = 256;
+export const EVENT_TRAP = 512;
 
 const TAU = Math.PI * 2;
 
@@ -360,6 +361,7 @@ export function createWorld(random) {
           w.health -= 25;
           burst(w.x, w.y, '#e8d8a8', 12);
           floater(w.x, w.y - 20, 'SNAP! -25', '#e8d8a8');
+          events |= EVENT_TRAP;
           if (w.health <= 0) {
             state.wolves = state.wolves.filter((x) => x !== w);
             state.kills += 1;
