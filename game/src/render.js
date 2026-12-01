@@ -449,6 +449,16 @@ export function createRenderer(canvas) {
       for (const n of state.nodes) drawNode(n, cam, state);
       drawPlayer(p, cam, state);
       drawNight(state);
+      // Embers drift up through the title screen.
+      for (let i = 0; i < 26; i += 1) {
+        const ex = (i * 197 + 40) % VIEW.width;
+        const ey = VIEW.height - ((state.time * 22 + i * 53) % (VIEW.height + 40)) + 20;
+        const glow = 0.3 + 0.5 * Math.abs(Math.sin(state.time * 1.8 + i));
+        ctx.globalAlpha = glow;
+        ctx.fillStyle = i % 3 === 0 ? '#ffd76a' : '#ff9d3c';
+        ctx.beginPath(); ctx.arc(ex + Math.sin(state.time + i) * 8, ey, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
       ctx.fillStyle = 'rgba(0,0,0,0.55)';
       ctx.fillRect(0, 0, VIEW.width, VIEW.height);
       ctx.fillStyle = '#ffe9a8'; ctx.font = 'bold 58px system-ui, sans-serif'; ctx.textAlign = 'center';
@@ -458,6 +468,8 @@ export function createRenderer(canvas) {
       ctx.font = '17px system-ui, sans-serif';
       ctx.fillText('WASD / arrows move · Space gather · Click attack · E eat · C craft · Z sleep', VIEW.width / 2, 330);
       ctx.fillText('Survive 5 days, then light the Signal Fire and be rescued.', VIEW.width / 2, 360);
+      ctx.fillStyle = '#ffb35c'; ctx.font = '16px system-ui, sans-serif';
+      ctx.fillText('Wolves hunt in packs · weather changes daily · an alpha leads from night 3', VIEW.width / 2, 394);
       ctx.fillStyle = '#8fd07a'; ctx.font = 'bold 22px system-ui, sans-serif';
       ctx.fillText('Press ENTER or click to begin', VIEW.width / 2, 430);
       if (best > 0) {
