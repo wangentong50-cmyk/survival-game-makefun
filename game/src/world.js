@@ -31,6 +31,7 @@ export function createWorld(random) {
       swing: 0, // attack swing animation 0..1
     },
     nodes: [], wolves: [], fires: [], // fires: {x,y,kind:'camp'|'signal',lit}
+    traps: [], // traps: {x,y} — snares that snap on the next wolf
     particles: [], floaters: [], // floaters: {x,y,text,life,color}
     kills: 0, gathered: 0, crafted: 0,
     won: false, over: false, overReason: '',
@@ -71,7 +72,7 @@ export function createWorld(random) {
       ...scatter('tree', 26, 70), ...scatter('rock', 14, 80),
       ...scatter('bush', 12, 90), ...scatter('grass', 18, 60),
     ];
-    state.wolves = []; state.fires = []; state.particles = []; state.floaters = [];
+    state.wolves = []; state.fires = []; state.traps = []; state.particles = []; state.floaters = [];
     state.kills = 0; state.gathered = 0; state.crafted = 0;
     state.won = false; state.over = false; state.overReason = '';
     state.message = 'Gather wood, stone, berries and fiber — survive 5 days!'; state.messageTimer = 6;
@@ -132,6 +133,8 @@ export function createWorld(random) {
       if (!camp) { say('Signal Fire needs a campfire first'); return false; }
       if (state.fires.some((f) => f.kind === 'signal')) { say('Signal Fire already lit'); return false; }
     }
+    if (id === 'trap' && state.traps.length >= 3) { say('Three snares already set — that is the most'); return false; }
+    if (id === 'remedy' && p.health >= PLAYER.maxHealth) { say('Already at full health — save the herbs'); return false; }
     for (const [k, v] of Object.entries(recipe.cost)) p.inv[k] -= v;
     state.crafted += 1;
     if (id === 'torch') { p.hasTorch = true; say('Torch crafted — the dark is less dark'); }
@@ -147,6 +150,15 @@ export function createWorld(random) {
       state.fires.push({ x: camp.x, y: camp.y - 6, kind: 'signal', lit: true });
       say('SIGNAL FIRE LIT! Hold out until dawn — rescue is coming!');
       burst(camp.x, camp.y, '#ffd76a', 26);
+    }
+    if (id === 'trap') {
+      state.traps.push({ x: p.x + p.facing * 30, y: p.y + 18 });
+      say('Snare set — the next wolf that steps here will regret it');
+    }
+    if (id === 'remedy') {
+      p.health = Math.min(PLAYER.maxHealth, p.health + 30);
+      say('Herbal remedy — +30 health, brewed from forest herbs');
+      burst(p.x, p.y, '#9be37a', 12);
     }
     return true;
   }
@@ -341,6 +353,24 @@ export function createWorld(random) {
           w.y += ((w.y - o.y) / od) * push;
         }
       }
+      // Snares: a wolf stepping on a set trap takes a heavy hit.
+      for (const t of [...state.traps]) {
+        if (dist(w.x, w.y, t.x, t.y) < 28) {
+          state.traps = state.traps.filter((x) => x !== t);
+          w.health -= 25;
+          burst(w.x, w.y, '#e8d8a8', 12);
+          floater(w.x, w.y - 20, 'SNAP! -25', '#e8d8a8');
+          if (w.health <= 0) {
+            state.wolves = state.wolves.filter((x) => x !== w);
+            state.kills += 1;
+            p.inv.fiber = Math.min(99, p.inv.fiber + 1);
+            floater(w.x, w.y - 20, '+1 fiber (pelt)', '#e8d8a8');
+            events |= EVENT_WOLF_DOWN;
+          }
+          break;
+        }
+      }
+      if (!state.wolves.includes(w)) continue;
       w.attackTimer = Math.max(0, w.attackTimer - dt);
       if (d < PLAYER.radius + WOLF.radius + 4 && w.attackTimer <= 0) {
         w.attackTimer = WOLF.attackCooldown;
