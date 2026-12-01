@@ -2,7 +2,7 @@
 // Player gathers wood/stone/berries/fiber, crafts at the C menu, survives
 // nights of wolves, and wins by lighting a Signal Fire on day 5 (or any
 // day, once a campfire stands) — rescued at dawn.
-import { ALPHA, DAY, EAT_BERRY_HUNGER, GATHER, PLAYER, RECIPES, WOLF, WORLD } from './config.js';
+import { ALPHA, COOK_MEAT_HUNGER, DAY, EAT_BERRY_HUNGER, GATHER, PLAYER, RECIPES, WOLF, WORLD } from './config.js';
 
 export const EVENT_NONE = 0;
 export const EVENT_GATHER = 1;
@@ -26,7 +26,7 @@ export function createWorld(random) {
     player: {
       x: WORLD.width / 2, y: WORLD.height / 2, vx: 0, vy: 0,
       facing: 1, health: PLAYER.maxHealth, hunger: PLAYER.maxHunger,
-      inv: { wood: 0, stone: 0, berry: 0, fiber: 0 },
+      inv: { wood: 0, stone: 0, berry: 0, fiber: 0, meat: 0 },
       hasTorch: false, hasSpear: false, hasShelter: false,
       attackTimer: 0, gatherTimer: 0, gatherTarget: null, hurtFlash: 0,
       swing: 0, // attack swing animation 0..1
@@ -65,7 +65,7 @@ export function createWorld(random) {
     Object.assign(state.player, {
       x: WORLD.width / 2, y: WORLD.height / 2, vx: 0, vy: 0, facing: 1,
       health: PLAYER.maxHealth, hunger: PLAYER.maxHunger,
-      inv: { wood: 0, stone: 0, berry: 0, fiber: 0 },
+      inv: { wood: 0, stone: 0, berry: 0, fiber: 0, meat: 0 },
       hasTorch: false, hasSpear: false, hasShelter: false,
       attackTimer: 0, gatherTimer: 0, gatherTarget: null, hurtFlash: 0, swing: 0,
     });
@@ -93,6 +93,16 @@ export function createWorld(random) {
       const s = random.range(30, 130);
       state.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: random.range(0.3, 0.7), color });
     }
+  }
+
+  function dropLoot(wolf) {
+    // A beaten wolf leaves a pelt (fiber) and raw meat — food you cook.
+    const p = state.player;
+    const pelt = wolf.alpha ? 2 : 1;
+    const meat = wolf.alpha ? 2 : 1;
+    p.inv.fiber = Math.min(99, p.inv.fiber + pelt);
+    p.inv.meat = Math.min(99, p.inv.meat + meat);
+    floater(wolf.x, wolf.y - 20, wolf.alpha ? `Alpha down! +${pelt} fiber · +${meat} meat` : `+${pelt} fiber (pelt) · +${meat} meat`, '#e8d8a8');
   }
 
   function nearestNode(maxRange) {
@@ -171,6 +181,20 @@ export function createWorld(random) {
     p.inv.berry -= 1;
     p.hunger = Math.min(PLAYER.maxHunger, p.hunger + EAT_BERRY_HUNGER);
     floater(p.x, p.y - 26, '+30 food', '#9be37a');
+    return true;
+  }
+
+  // Cook a wolf's raw meat over the campfire: a hot meal beats raw berries.
+  function cook() {
+    const p = state.player;
+    if (p.inv.meat <= 0) return false;
+    const camp = state.fires.find((f) => f.kind === 'camp');
+    if (!camp || dist(p.x, p.y, camp.x, camp.y) >= 130) { say('Cook at a campfire — stand close to the flames'); return false; }
+    if (p.hunger >= PLAYER.maxHunger) { say('Already full'); return false; }
+    p.inv.meat -= 1;
+    p.hunger = Math.min(PLAYER.maxHunger, p.hunger + COOK_MEAT_HUNGER);
+    floater(p.x, p.y - 26, `Cooked meat! +${COOK_MEAT_HUNGER} food`, '#ffb35c');
+    burst(p.x, p.y, '#ff9d3c', 10);
     return true;
   }
 
@@ -303,9 +327,7 @@ export function createWorld(random) {
         if (wolf.health <= 0) {
           state.wolves = state.wolves.filter((w) => w !== wolf);
           state.kills += 1;
-          const pelt = wolf.alpha ? 2 : 1;
-          p.inv.fiber = Math.min(99, p.inv.fiber + pelt);
-          floater(wolf.x, wolf.y - 20, wolf.alpha ? `Alpha down! +${pelt} fiber` : `+${pelt} fiber (pelt)`, '#e8d8a8');
+          dropLoot(wolf);
           events |= EVENT_WOLF_DOWN;
         }
       }
@@ -377,9 +399,7 @@ export function createWorld(random) {
           if (w.health <= 0) {
             state.wolves = state.wolves.filter((x) => x !== w);
             state.kills += 1;
-            const pelt = w.alpha ? 2 : 1;
-            p.inv.fiber = Math.min(99, p.inv.fiber + pelt);
-            floater(w.x, w.y - 20, w.alpha ? `Alpha down! +${pelt} fiber` : `+${pelt} fiber (pelt)`, '#e8d8a8');
+            dropLoot(w);
             events |= EVENT_WOLF_DOWN;
           }
           break;
@@ -428,6 +448,7 @@ export function createWorld(random) {
       return `Next: Campfire — wood ${Math.min(p.inv.wood, 5)}/5 · stone ${Math.min(p.inv.stone, 3)}/3`;
     }
     if (!p.hasSpear && p.inv.wood >= 3 && p.inv.stone >= 2) return 'Press C — craft a Spear (3) to fight wolves';
+    if (p.inv.meat > 0 && camp) return 'Meat in your pack — cook it at the campfire (E) for +45 food';
     if (p.inv.wood >= 10 && p.inv.stone >= 5 && p.inv.fiber >= 3) return 'Press C — light the Signal Fire (5) to be rescued!';
     if (state.phase === 'night') return `Night ${state.day} — stay near the fire, survive until dawn`;
     return `Day ${state.day}/5 — Signal Fire needs wood ${p.inv.wood}/10 · stone ${p.inv.stone}/5 · fiber ${p.inv.fiber}/3`;
@@ -435,7 +456,7 @@ export function createWorld(random) {
 
   reset();
   return {
-    state, reset, step, craft, eat, sleepThroughNight, canAfford,
+    state, reset, step, craft, eat, cook, sleepThroughNight, canAfford,
     nearestNode, nearestWolf, timeOfDay, say, objective,
   };
 }
