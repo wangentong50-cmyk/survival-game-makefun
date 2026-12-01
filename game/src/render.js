@@ -29,6 +29,33 @@ export function createRenderer(canvas) {
     return 0.62 - 0.18 * Math.abs(t - 0.5) * 2;
   }
 
+  function drawWeather(state) {
+    if (state.weather === 'rain') {
+      // Slanted rain streaks, scrolling with time.
+      ctx.strokeStyle = 'rgba(180,200,230,0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i < 90; i += 1) {
+        const x = ((i * 137 + state.time * 420) % (VIEW.width + 40)) - 20;
+        const y = ((i * 251 + state.time * 640) % (VIEW.height + 30)) - 15;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 7, y + 16);
+      }
+      ctx.stroke();
+    } else if (state.weather === 'fog') {
+      // Slow-drifting fog banks.
+      for (let i = 0; i < 4; i += 1) {
+        const fx = ((i * 397 + state.time * 14) % (VIEW.width + 500)) - 250;
+        const fy = 90 + i * 150 + Math.sin(state.time * 0.3 + i * 2) * 24;
+        const fog = ctx.createRadialGradient(fx, fy, 20, fx, fy, 260);
+        fog.addColorStop(0, 'rgba(200,210,220,0.16)');
+        fog.addColorStop(1, 'rgba(200,210,220,0)');
+        ctx.fillStyle = fog;
+        ctx.beginPath(); ctx.ellipse(fx, fy, 260, 90, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
   function drawGround(cam, state) {
     const g = ctx.createLinearGradient(0, 0, 0, VIEW.height);
     if (state.phase === 'day') { g.addColorStop(0, '#7fae5a'); g.addColorStop(1, '#5d8f43'); }
@@ -247,7 +274,8 @@ export function createRenderer(canvas) {
     ctx.fillStyle = state.phase === 'day' ? '#ffd94a' : '#cfd8ff';
     ctx.beginPath(); ctx.arc(dialX + Math.cos(ang) * 18, 34 + Math.sin(ang) * 18, 8, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.font = 'bold 14px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(`Day ${Math.min(state.day, DAY.daysToWin)} / ${DAY.daysToWin} — ${state.phase === 'day' ? '☀ Day' : '☾ Night'}`, dialX, 78);
+    const weatherLabel = state.weather === 'rain' ? ' · 🌧 Rain' : state.weather === 'fog' ? ' · 🌫 Fog' : '';
+    ctx.fillText(`Day ${Math.min(state.day, DAY.daysToWin)} / ${DAY.daysToWin} — ${state.phase === 'day' ? '☀ Day' : '☾ Night'}${weatherLabel}`, dialX, 78);
     // top-right: kills / gathered
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
     ctx.fillRect(VIEW.width - 176, 14, 160, 46);
@@ -377,6 +405,7 @@ export function createRenderer(canvas) {
     ctx.globalAlpha = 1;
     drawPlayer(p, cam, state);
     drawNight(state);
+    drawWeather(state);
     // vignette when hurt
     if (p.hurtFlash > 0) {
       ctx.fillStyle = `rgba(255,30,20,${p.hurtFlash * 0.35})`;
