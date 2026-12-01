@@ -256,6 +256,46 @@ export function createRenderer(canvas) {
     }
   }
 
+  function drawSky(state) {
+    // Golden hour: warm tint at the end of the day and the start of night.
+    const frac = state.timeOfDayFrac ?? 0;
+    let dusk = 0;
+    if (state.phase === 'day' && frac > 0.75) dusk = ((frac - 0.75) / 0.25) * 0.24;
+    else if (state.phase === 'night' && frac < 0.2) dusk = ((0.2 - frac) / 0.2) * 0.18;
+    if (dusk > 0) {
+      const g = ctx.createLinearGradient(0, 0, 0, VIEW.height);
+      g.addColorStop(0, `rgba(255,140,40,${dusk})`);
+      g.addColorStop(1, `rgba(255,90,40,${dusk * 0.6})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+    }
+    if (state.phase !== 'night') return;
+    // Stars, twinkling over the dark forest.
+    for (let i = 0; i < 70; i += 1) {
+      const x = (i * 173 + 31) % VIEW.width;
+      const y = (i * 97 + 17) % 240;
+      const tw = 0.35 + 0.55 * Math.abs(Math.sin(state.time * 1.6 + i * 1.7));
+      ctx.globalAlpha = tw;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(x, y, 1 + (i % 3) * 0.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // Fireflies drift near the bushes after dark.
+    for (let i = 0; i < 14; i += 1) {
+      const bx = (i * 311 + 80) % VIEW.width;
+      const by = 150 + ((i * 197 + 40) % 420);
+      const x = bx + Math.sin(state.time * 0.7 + i * 2.3) * 16;
+      const y = by + Math.cos(state.time * 0.9 + i * 1.3) * 10;
+      const glow = 0.4 + 0.6 * Math.abs(Math.sin(state.time * 2 + i));
+      ctx.globalAlpha = glow;
+      ctx.fillStyle = '#d8ff7a';
+      ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = glow * 0.25;
+      ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
   function bar(x, y, w, h, frac, fill, label) {
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
     ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
@@ -419,6 +459,7 @@ export function createRenderer(canvas) {
     ctx.globalAlpha = 1;
     drawPlayer(p, cam, state);
     drawNight(state);
+    drawSky(state);
     drawWeather(state);
     // vignette when hurt
     if (p.hurtFlash > 0) {
