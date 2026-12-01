@@ -6,7 +6,7 @@
 // window.__shotReady for a screenshot.
 import { BEST_KEY, STEP } from './config.js';
 import { createRandom } from './random.js';
-import { createWorld, EVENT_CRAFT, EVENT_EAT, EVENT_GATHER, EVENT_HURT, EVENT_OVER, EVENT_WIN, EVENT_WOLF_DOWN } from './world.js';
+import { createWorld, EVENT_CRAFT, EVENT_DAY, EVENT_EAT, EVENT_GATHER, EVENT_HURT, EVENT_NIGHT, EVENT_OVER, EVENT_TRAP, EVENT_WIN, EVENT_WOLF_DOWN } from './world.js';
 import { ACTION_CONFIRM, ACTION_CRAFT, ACTION_EAT, ACTION_PAUSE, ACTION_RESTART, ACTION_SLEEP, createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createRenderer, SCREEN_CRAFT, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
@@ -109,7 +109,7 @@ function runGame() {
       if (input.consume(ACTION_CRAFT)) screen = SCREEN_PLAY;
     } else {
       if (input.consume(ACTION_CRAFT)) screen = SCREEN_CRAFT;
-      if (input.consume(ACTION_EAT) && world.eat()) audio.gather();
+      if (input.consume(ACTION_EAT) && world.eat()) audio.eat();
       if (input.consume(ACTION_SLEEP) && world.sleepThroughNight()) audio.craft();
     }
     accumulator += dt;
@@ -122,6 +122,9 @@ function runGame() {
       if (events & EVENT_CRAFT) audio.craft();
       if (events & EVENT_HURT) audio.hurt();
       if (events & EVENT_WOLF_DOWN) audio.wolfDown();
+      if (events & EVENT_TRAP) audio.trap();
+      if (events & EVENT_NIGHT) audio.howl();
+      if (events & EVENT_DAY && world.state.weather === 'rain') audio.thunder();
       if (events & EVENT_WIN) {
         screen = SCREEN_WIN;
         audio.win();
