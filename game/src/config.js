@@ -48,6 +48,8 @@ export const RECIPES = {
   spear: { name: 'Spear', cost: { wood: 3, stone: 2 }, desc: '+14 damage, longer reach' },
   shelter: { name: 'Shelter', cost: { wood: 8, fiber: 4 }, desc: 'Sleep safe: skip the night' },
   signal: { name: 'Signal Fire', cost: { wood: 10, stone: 5, fiber: 3 }, desc: 'Needs a campfire. Light it to be rescued — WIN' },
+  trap: { name: 'Snare Trap', cost: { wood: 4, fiber: 2 }, desc: 'Snares the next wolf that steps in (max 3 set)' },
+  remedy: { name: 'Herbal Remedy', cost: { berry: 3, fiber: 1 }, desc: 'Brewed herbs — restores 30 health at once' },
 };
 
 export const EAT_BERRY_HUNGER = 30;
