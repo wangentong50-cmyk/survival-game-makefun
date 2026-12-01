@@ -31,5 +31,13 @@ export function createAudio() {
     wolfDown() { tone(220, 0.15, 'square', 0.05, -120); },
     win() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.25, 'sine', 0.08), i * 130)); },
     over() { [330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, 0.3, 'sine', 0.07), i * 160)); },
+    // A wolf howl: a long note that rises, then falls away.
+    howl() { tone(620, 0.9, 'sawtooth', 0.04, 160); setTimeout(() => tone(520, 0.8, 'sawtooth', 0.035, -220), 250); },
+    // Distant thunder: a low rumble that slides down.
+    thunder() { tone(95, 1.1, 'sawtooth', 0.07, -55); setTimeout(() => tone(70, 0.9, 'sine', 0.06, -25), 120); },
+    // Eating: two quick soft munches.
+    eat() { tone(300, 0.07, 'triangle', 0.07, -60); setTimeout(() => tone(260, 0.08, 'triangle', 0.06, -40), 110); },
+    // Snare snapping shut: a sharp crack, then a low thud.
+    trap() { tone(1400, 0.05, 'square', 0.06, -900); setTimeout(() => tone(120, 0.12, 'sine', 0.08, -40), 60); },
   };
 }
