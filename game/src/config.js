@@ -60,4 +60,5 @@ export const RECIPES = {
 };
 
 export const EAT_BERRY_HUNGER = 30;
+export const COOK_MEAT_HUNGER = 45; // a wolf's meat, cooked over the campfire
 export const BEST_KEY = 'emberwood-best-days';
