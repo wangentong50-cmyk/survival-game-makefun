@@ -35,8 +35,14 @@ export function createWorld(random) {
     kills: 0, gathered: 0, crafted: 0,
     won: false, over: false, overReason: '',
     message: '', messageTimer: 0,
+    weather: 'clear', // 'clear' | 'rain' | 'fog' — re-rolled each dawn
     wolvesSpawnedTonight: 0, shelterUsedTonight: false,
   };
+
+  function rollWeather() {
+    const r = random.next();
+    state.weather = r < 0.5 ? 'clear' : r < 0.8 ? 'rain' : 'fog';
+  }
 
   function scatter(kind, count, minGap) {
     const placed = [];
@@ -69,6 +75,7 @@ export function createWorld(random) {
     state.kills = 0; state.gathered = 0; state.crafted = 0;
     state.won = false; state.over = false; state.overReason = '';
     state.message = 'Gather wood, stone, berries and fiber — survive 5 days!'; state.messageTimer = 6;
+    rollWeather();
     state.wolvesSpawnedTonight = 0; state.shelterUsedTonight = false;
   }
 
@@ -200,12 +207,15 @@ export function createWorld(random) {
       } else {
         state.phase = 'day'; state.day += 1;
         state.wolves = [];
+        rollWeather();
         if (state.fires.some((f) => f.kind === 'signal')) {
           state.won = true;
           say('A rescue boat sees your signal fire!');
           return events | EVENT_WIN;
         }
-        say(`Day ${state.day} dawns. ${DAY.daysToWin - state.day + 1} day(s) left to survive.`);
+        if (state.weather === 'rain') say(`Day ${state.day} dawns — rain. Wolves slow down, but so does the fire's reach.`);
+        else if (state.weather === 'fog') say(`Day ${state.day} dawns — thick fog. Watch the tree line.`);
+        else say(`Day ${state.day} dawns. ${DAY.daysToWin - state.day + 1} day(s) left to survive.`);
         events |= EVENT_DAY;
         if (state.day > DAY.daysToWin) {
           state.won = true;
@@ -316,8 +326,10 @@ export function createWorld(random) {
       }
       const dd = dist(w.x, w.y, tx, ty);
       if (dd > 1) {
-        w.x += ((tx - w.x) / dd) * WOLF.speed * dt;
-        w.y += ((ty - w.y) / dd) * WOLF.speed * dt;
+        // Rain muddies the forest floor: wolves run a little slower.
+        const speed = WOLF.speed * (state.weather === 'rain' ? 0.88 : 1);
+        w.x += ((tx - w.x) / dd) * speed * dt;
+        w.y += ((ty - w.y) / dd) * speed * dt;
       }
       // Separation: pack mates don't stack on one spot.
       for (const o of state.wolves) {
