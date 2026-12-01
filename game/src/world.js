@@ -172,7 +172,14 @@ export function createWorld(random) {
     const edge = random.int(0, 3);
     const x = edge === 0 ? 40 : edge === 1 ? WORLD.width - 40 : random.range(80, WORLD.width - 80);
     const y = edge === 2 ? 40 : edge === 3 ? WORLD.height - 40 : random.range(80, WORLD.height - 80);
-    state.wolves.push({ x, y, health: WOLF.maxHealth, attackTimer: 0, howl: random.range(0, TAU) });
+    // Pack roles: the first wolf of the night charges head-on; the rest are
+    // flankers that circle to the player's sides so the pack surrounds you.
+    const idx = state.wolvesSpawnedTonight;
+    state.wolves.push({
+      x, y, health: WOLF.maxHealth, attackTimer: 0, howl: random.range(0, TAU),
+      packRole: idx === 0 ? 'chaser' : 'flanker',
+      flank: idx * 2.1 + random.range(-0.3, 0.3),
+    });
   }
 
   function step(dt, input, autopilot) {
@@ -293,7 +300,14 @@ export function createWorld(random) {
       const d = dist(w.x, w.y, p.x, p.y);
       const camp = state.fires.find((f) => f.kind === 'camp');
       const fireD = camp ? dist(w.x, w.y, camp.x, camp.y) : Infinity;
+      // Pack tactics: chasers run straight at you; flankers aim for a point
+      // circling your sides, so the pack closes in from several directions.
       let tx = p.x; let ty = p.y;
+      if (w.packRole === 'flanker') {
+        const fa = (w.flank ?? 0) + state.time * 0.12;
+        tx = p.x + Math.cos(fa) * 95;
+        ty = p.y + Math.sin(fa) * 95;
+      }
       if (fireD < WOLF.fireKeepAway) {
         // Circle the fire instead of charging through it.
         const a = Math.atan2(w.y - camp.y, w.x - camp.x) + dt * 0.5;
@@ -304,6 +318,16 @@ export function createWorld(random) {
       if (dd > 1) {
         w.x += ((tx - w.x) / dd) * WOLF.speed * dt;
         w.y += ((ty - w.y) / dd) * WOLF.speed * dt;
+      }
+      // Separation: pack mates don't stack on one spot.
+      for (const o of state.wolves) {
+        if (o === w) continue;
+        const od = dist(w.x, w.y, o.x, o.y);
+        if (od > 0 && od < 42) {
+          const push = (42 - od) * 0.5 * dt * 4;
+          w.x += ((w.x - o.x) / od) * push;
+          w.y += ((w.y - o.y) / od) * push;
+        }
       }
       w.attackTimer = Math.max(0, w.attackTimer - dt);
       if (d < PLAYER.radius + WOLF.radius + 4 && w.attackTimer <= 0) {
