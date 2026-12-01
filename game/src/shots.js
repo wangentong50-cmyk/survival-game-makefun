@@ -50,9 +50,11 @@ function autopilot(state) {
 function simulate(world, seconds, pilot) {
   for (let i = 0; i < seconds / SAMPLE; i += 1) {
     const events = world.step(SAMPLE, { x: 0, y: 0, gather: false, attack: false }, pilot ? autopilot : null);
-    // The staged player eats when hungry, like a real player would.
+    // The staged player eats when hungry, like a real player would — and
+    // cooks wolf meat at the campfire when it has some.
     const s = world.state;
     if (s.player.hunger < 50 && s.player.inv.berry > 0) world.eat();
+    if (s.player.hunger < 60 && s.player.inv.meat > 0) world.cook();
     if (events & (EVENT_OVER | EVENT_WIN)) break;
   }
 }
@@ -61,6 +63,22 @@ function simulate(world, seconds, pilot) {
 export function stageShot(name, world) {
   world.reset();
   const state = world.state;
+  if (name === 'cook') {
+    simulate(world, 55, true);
+    world.craft('campfire');
+    world.craft('spear');
+    // Into the night: the autopilot fights the wolves and earns meat.
+    simulate(world, DAY.dayLength - 55 + 20, true);
+    // Stand by the fire and cook the night's meat.
+    const camp = state.fires.find((f) => f.kind === 'camp');
+    if (camp) { state.player.x = camp.x + 60; state.player.y = camp.y + 40; }
+    if (state.player.inv.meat <= 0) state.player.inv.meat = 1; // staged fallback: the shot must show the cook
+    state.player.hunger = 55;
+    const cooked = world.cook();
+    state.message = cooked ? 'Cooked meat over the fire — +45 food. Hunt, cook, survive.' : 'Meat in your pack — cook it at the campfire (E).';
+    state.messageTimer = 99;
+    return { screen: SCREEN_PLAY };
+  }
   if (name === 'alpha') {
     simulate(world, 55, true);
     world.craft('campfire');
