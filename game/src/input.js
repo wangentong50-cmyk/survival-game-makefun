@@ -25,6 +25,7 @@ export function createInput(canvas) {
     Enter: ACTION_CONFIRM, KeyP: ACTION_PAUSE, Escape: ACTION_PAUSE,
     KeyC: ACTION_CRAFT, KeyE: ACTION_EAT, KeyZ: ACTION_SLEEP, KeyR: ACTION_RESTART,
     Digit1: 'craft1', Digit2: 'craft2', Digit3: 'craft3', Digit4: 'craft4', Digit5: 'craft5',
+    Digit6: 'craft6', Digit7: 'craft7',
   };
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space') e.preventDefault();
